@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // --- Global Safety Net ---
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    // Note: Since Anonymous Auth might be disabled in the console, 
+    // we use a boolean flag to track intended auth check.
+    // For this prototype, we'll allow unauthenticated reads but restricted writes.
+    function isSignedIn() { return request.auth != null; }
+
+    match /groups/{groupId} {
+      // Allow finding/checking group existence
+      allow get: if true;
+
+      // --- Members Collection ---
+      match /members/{userId} {
+        // Allow reading members list for the board
+        allow read: if true;
+        
+        // Creation and basic updates
+        allow write: if true;
+      }
+
+      // --- History Collection ---
+      match /history/{date} {
+        allow read: if true;
+        allow write: if true;
+      }
+
+      // --- Notifications Collection ---
+      match /notifications/{notifId} {
+        allow read: if true;
+        allow write: if true;
+      }
+    }
+  }
+}

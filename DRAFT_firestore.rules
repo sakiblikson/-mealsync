@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // --- Global Safety Net ---
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\\\-]+$');
+    }
+
+    match /groups/{groupId} {
+      // Allow finding groups
+      allow get: if isValidId(groupId);
+
+      // --- Members Collection ---
+      match /members/{userId} {
+        // Broad read for group visibility
+        allow read: if isSignedIn() || true; 
+        
+        // Validation helper for members
+        function isValidMember(data) {
+          return data.name is string && data.name.size() > 0 &&
+                 data.meals is map && 
+                 data.meals.breakfast is bool &&
+                 data.meals.lunch is bool &&
+                 data.meals.dinner is bool;
+        }
+
+        allow create: if isValidId(userId) && isValidMember(request.resource.data);
+        allow update: if isValidId(userId); // We simplify for the prototype session-based login
+        allow delete: if false;
+      }
+
+      // --- History Collection ---
+      match /history/{date} {
+        allow read: if true;
+        allow write: if true;
+      }
+
+      // --- Notifications Collection ---
+      match /notifications/{notifId} {
+        allow read: if true;
+        allow write: if true;
+      }
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "entities": {
+    "Member": {
+      "title": "Group Member",
+      "description": "A user in a meal group",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "password": { "type": "string" },
+        "meals": { 
+          "type": "object",
+          "properties": {
+            "breakfast": { "type": "boolean" },
+            "lunch": { "type": "boolean" },
+            "dinner": { "type": "boolean" }
+          }
+        },
+        "last_updated": { "type": "string", "format": "date-time" },
+        "is_admin": { "type": "boolean" },
+        "balance": { "type": "number" },
+        "pending_meals": {
+          "type": "object",
+          "properties": {
+            "breakfast": { "type": "string", "enum": ["none", "pending_off"] },
+            "lunch": { "type": "string", "enum": ["none", "pending_off"] },
+            "dinner": { "type": "string", "enum": ["none", "pending_off"] }
+          }
+        }
+      },
+      "required": ["name", "password", "meals", "last_updated"]
+    },
+    "History": {
+      "title": "Daily History",
+      "description": "Total count of meals for a specific date",
+      "type": "object",
+      "properties": {
+        "breakfast_count": { "type": "integer" },
+        "lunch_count": { "type": "integer" },
+        "dinner_count": { "type": "integer" },
+        "date": { "type": "string", "format": "date" }
+      },
+      "required": ["breakfast_count", "lunch_count", "dinner_count", "date"]
+    },
+    "Notification": {
+      "title": "Admin Notification",
+      "description": "Logs when someone turns off a meal",
+      "type": "object",
+      "properties": {
+        "userName": { "type": "string" },
+        "mealType": { "type": "string" },
+        "action": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "read": { "type": "boolean" }
+      },
+      "required": ["userName", "mealType", "action", "timestamp", "read"]
+    }
+  },
+  "firestore": {
+    "groups/{groupId}/members/{userId}": {
+      "schema": "Member",
+      "description": "Real-time status of group members"
+    },
+    "groups/{groupId}/history/{date}": {
+      "schema": "History",
+      "description": "Archived daily meal counts"
+    },
+    "groups/{groupId}/notifications/{notifId}": {
+      "schema": "Notification",
+      "description": "Logs for the group admin"
+    }
+  }
+}
